@@ -1,0 +1,114 @@
+================================================================================
+   TOO EASY EVEN FOR C++ NOOBS: ПОЛНЫЙ УЧЕБНИК ПО EASY-ЭКОСИСТЕМЕ
+   (easyX + easySound + easyGame + easyBrain)
+================================================================================
+
+Забудь про 150 строк шаблонного кода SDL2, сырые указатели и сложные системы сборки!
+Здесь ты пишешь код на понятном английском с говорящими фразами-параметрами.
+
+--------------------------------------------------------------------------------
+1. УСТАНОВКА В СИСТЕМУ И БЫСТРАЯ КОМПИЛЯЦИЯ
+--------------------------------------------------------------------------------
+После запуска `sudo ./inst.sh` все библиотеки установлены в `/usr/local/`,
+поэтому больше НЕ НУЖНО писать длинные пути `-I...` и `-L...`!
+
+* Полная игра (3D + 2D + Звук + ИИ):
+  g++ -std=c++17 game.cpp -leasygame -leasybrain -lX11 -lGL -lpthread -o game
+
+* Только 3D + 2D + Звук (easygame):
+  g++ -std=c++17 game.cpp -leasygame -lX11 -lGL -lpthread -o game
+
+* Только 2D-графика и UI (easyX):
+  g++ -std=c++17 app.cpp -leasyx -lX11 -lGL -lpthread -o app
+
+* Только звук и синтезатор (easysound):
+  g++ -std=c++17 sound.cpp -leasysound -lpthread -o sound
+
+* Только игровой ИИ (easybrain):
+  g++ -std=c++17 ai.cpp -leasybrain -o ai
+
+--------------------------------------------------------------------------------
+2. ОКНА И 2D GPU-ГРАФИКА (easyX / easygame)
+--------------------------------------------------------------------------------
+Аргументы можно передавать в ЛЮБОМ порядке:
+
+  easygame::make_window(name("main"), size(800, 600, pix), disp_name("My Game"));
+  easygame::window_color_fill(win_name("main"), color("navy"), fill(full));
+  easygame::window_text_print(win_name("main"), text("Hello!"), pos(100, 50, pix), dpi(24), color("white"));
+
+  // Примитивы (fill(full) — заливка, fill(outline) — только контур):
+  easygame::window_draw_rect(pos(50, 50), size(120, 80), color("red"), fill(full));
+  easygame::window_draw_circle(pos(300, 200), radius(40), color("gold"), fill(full));
+  easygame::window_draw_line(pos_from(0, 0), pos_to(400, 300), color("cyan"), thickness(3.0f));
+
+  // Очистка и закрытие:
+  easygame::clear_window();
+  easygame::kill_window(wait(5s, after_spawning));   // закрыть через 5 секунд
+  easygame::kill_window(wait(until_closed));         // ждать нажатия на крестик
+
+--------------------------------------------------------------------------------
+3. КНОПКИ И ПОЛЯ ВВОДА (UI)
+--------------------------------------------------------------------------------
+  // Кнопка (форма: circle или rect; якоря: centre, top_centre, bottom_centre):
+  bool clicked = false;
+  easygame::win_button(
+      button_name("btn1"), button_text("PLAY!"), button_shape(circle), pos(centre),
+      button_color("blue"), button_text_color("white"),
+      if_clicked(set_button_color("green"), clicked), button_else(clicked)
+  );
+  easygame::remove_button(button_name("btn1"));
+
+  // Поле ввода (take_only: "numbers", "letters", "all"):
+  int num = 0;
+  easygame::make_input_box(
+      name("box1"), size(260, 60), pos(top_centre), input_box_text("Number: "),
+      input_box_color("white"), input_box_text_color("black"), input_to(num), take_only("numbers")
+  );
+  easygame::clear_window(do_after(input_got == true)); // ждет нажатия Enter!
+
+--------------------------------------------------------------------------------
+4. ЗВУК И СИНТЕЗАТОР (easysound / easygame)
+--------------------------------------------------------------------------------
+  // Встроенные звуки (coin, laser, jump, explosion, win, gameover):
+  easygame::play_preset(sound(coin));                  // в фоне (не тормозит 60 FPS)
+  easygame::play_preset(sound(win), wait_done(true));   // ждет окончания звука
+
+  // Генератор волн (sine, square, saw, noise) и WAV-файлы:
+  easygame::beep(freq(880, hz), duration(200ms), wave(square), volume(0.5f));
+  easygame::play_file(file("music.wav"), mode(async));
+
+--------------------------------------------------------------------------------
+5. 3D-МИР, КАМЕРА 360°, 3D-ЛУЧИ И ХИТБОКСЫ (easygame)
+--------------------------------------------------------------------------------
+  easygame::enable_fps_camera(true); // обзор мышью на 360° + WASD (ESC отпускает курсор)
+
+  easygame::draw_grid(color("dim gray"));
+  easygame::draw_cube(pos3d(0, 1, 0), size3d(2, 2, 2), rot3d(0, 45, 0), color("crimson"));
+  easygame::draw_pyramid(pos3d(-4, 1, 0), size3d(2, 2, 2), rot3d(0, 0, 0), color("gold"));
+  easygame::draw_sphere(pos3d(4, 1, 0), radius3d(1.2f), color("lime green"));
+  easygame::draw_line_3d(pos3d_from(0, 0, 0), pos3d_to(0, 5, -5), color("red"), thickness(4.0f));
+
+  // Проверка попадания прицела в 3D-хитбокс врага:
+  if (easygame::ray_hit_box(easygame::get_camera_pos(), easygame::get_camera_dir(), enemy_pos, enemy_size)) {
+      // Попал!
+  }
+
+--------------------------------------------------------------------------------
+6. ИГРОВОЙ ИИ И БОТЫ (easybrain — English-like синтаксис)
+--------------------------------------------------------------------------------
+  // 1. Логика поведения бота:
+  easybrain::make_bot(bot_name("orc"), start_with(state("patrol")));
+  easybrain::bot_rule(bot_name("orc"), if_true(hp < 20), then_switch_to(state("run_away")));
+  if (easybrain::get_state(bot_name("orc")) == "run_away") { /* убегает */ }
+
+  // 2. Погоня за целью (автоматически двигает координаты enemy к player):
+  pos2d enemy(0, 0), player(10, 0);
+  easybrain::bot_chase(from_pos(enemy), target_pos(player), at_speed(2.5f));
+
+  // 3. Обучение ИИ наградами и выбор лучшего действия:
+  easybrain::teach_ai(ai_name("fighter"), for_action("fireball"), give_reward(+15));
+  std::string best = easybrain::ask_ai(ai_name("fighter"), what_is(best_move));
+
+  // 4. Взвешенный выбор тактики:
+  std::string move = easybrain::decide_between({ chance("attack", 70), chance("dodge", 30) });
+================================================================================
