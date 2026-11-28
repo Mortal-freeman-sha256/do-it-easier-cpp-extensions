@@ -1,0 +1,86 @@
+#pragma once
+#include <string>
+#include <chrono>
+#include <vector>
+#include <sstream>
+using namespace std::chrono_literals;
+namespace easyx {
+enum Unit{pix}; enum FillMode{full,outline}; enum TimeRef{after_spawning,until_closed}; enum Shape{circle,rect};
+enum Anchor{top_centre,centre,bottom_centre,top_left,top_right};
+struct name{std::string val;explicit name(std::string v):val(std::move(v)){}};
+struct win_name{std::string val;explicit win_name(std::string v):val(std::move(v)){}};
+struct disp_name{std::string val;explicit disp_name(std::string v):val(std::move(v)){}};
+struct color{std::string val;explicit color(std::string v):val(std::move(v)){}};
+struct text{std::string val;explicit text(std::string v):val(std::move(v)){}};
+struct dpi{int val;explicit dpi(int v):val(v){}};
+struct fill{FillMode mode;explicit fill(FillMode m):mode(m){}};
+struct radius{int val;explicit radius(int v):val(v){}};
+struct thickness{float val;explicit thickness(float v):val(v){}};
+struct key{std::string val;explicit key(std::string v):val(std::move(v)){}};
+struct size{int x=0,y=0;size(int w,int h,Unit=pix):x(w),y(h){}size(const std::string& s);};
+struct pos{
+    int x=0,y=0; Anchor anchor=top_left; bool use_anchor=false;
+    pos(int a,int b,Unit=pix):x(a),y(b){}
+    pos(Anchor a):anchor(a),use_anchor(true){}
+    pos(const size& s):x(s.x),y(s.y){}
+    pos(const std::string& s){size t(s);x=t.x;y=t.y;}
+};
+struct pos_from{int x=0,y=0;pos_from(int a,int b,Unit=pix):x(a),y(b){}pos_from(const pos& p):x(p.x),y(p.y){}};
+struct pos_to{int x=0,y=0;pos_to(int a,int b,Unit=pix):x(a),y(b){}pos_to(const pos& p):x(p.x),y(p.y){}};
+struct wait{std::chrono::milliseconds duration{0};TimeRef ref;template<class R,class P>wait(std::chrono::duration<R,P> d,TimeRef r=after_spawning):duration(std::chrono::duration_cast<std::chrono::milliseconds>(d)),ref(r){}wait(TimeRef r):ref(r){}};
+struct button_name{std::string val;explicit button_name(std::string v):val(std::move(v)){}};
+struct button_text{std::string val;explicit button_text(std::string v):val(std::move(v)){}};
+using buttontext=button_text;
+struct button_shape{Shape val;explicit button_shape(Shape s):val(s){}};
+struct button_color{std::string val;explicit button_color(std::string v):val(std::move(v)){}};
+struct button_text_color{std::string val;explicit button_text_color(std::string v):val(std::move(v)){}};
+struct set_button_color{std::string val;explicit set_button_color(std::string v):val(std::move(v)){}};
+struct if_clicked{std::string new_color;bool* flag=nullptr;bool val=true;if_clicked()=default;if_clicked(set_button_color c,bool& f,bool v=true):new_color(c.val),flag(&f),val(v){}if_clicked(bool& f,bool v=true):flag(&f),val(v){}};
+struct button_else{bool* flag=nullptr;bool val=false;button_else()=default;button_else(bool& f,bool v=false):flag(&f),val(v){}};
+struct input_box_text{std::string val;explicit input_box_text(std::string v):val(std::move(v)){}};
+struct input_box_color{std::string val;explicit input_box_color(std::string v):val(std::move(v)){}};
+struct input_box_text_color{std::string val;explicit input_box_text_color(std::string v):val(std::move(v)){}};
+struct take_only{std::string mode;explicit take_only(std::string m):mode(std::move(m)){}};
+struct input_to{int* i_ptr=nullptr;std::string* s_ptr=nullptr;input_to()=default;explicit input_to(int& v):i_ptr(&v){}explicit input_to(std::string& v):s_ptr(&v){}};
+struct InputCond{bool expected=true;};
+struct InputGotTag{InputCond operator==(bool b)const{return InputCond{b};}};
+inline constexpr InputGotTag input_got{};
+struct do_after{bool wait_input=false;do_after()=default;explicit do_after(InputCond c):wait_input(c.expected){}};
+
+template<class T> text get_text_from(const T& val){
+    if constexpr(std::is_same_v<T,std::string>) return text(val);
+    else return text(std::to_string(val));
+}
+namespace detail{template<class T,class F,class... R>T ex(T d,F&& f,R&&... r){if constexpr(std::is_same_v<T,std::decay_t<F>>)return f;else if constexpr(sizeof...(R)>0)return ex<T>(d,std::forward<R>(r)...);else return d;}}
+
+void make_window_impl(name,size,disp_name);
+void window_color_fill_impl(win_name,color,fill);
+void window_text_print_impl(win_name,text,pos,dpi,color);
+void window_draw_rect_impl(win_name,pos,size,color,fill);
+void window_draw_circle_impl(win_name,pos,radius,color,fill);
+void window_draw_line_impl(win_name,pos_from,pos_to,color,thickness);
+void clear_window_impl(win_name,wait,do_after);
+void kill_window_impl(win_name,wait);
+void win_button_impl(win_name,button_name,button_text,button_shape,pos,size,button_color,button_text_color,if_clicked,button_else);
+void remove_button_impl(win_name,button_name);
+void make_input_box_impl(win_name,name,size,pos,input_box_text,input_box_color,input_box_text_color,input_to,take_only);
+
+// Неблокирующие функции реального времени
+bool window_is_open(win_name wn = win_name(""));
+bool is_key_pressed(key k, win_name wn = win_name(""));
+bool is_button_clicked(button_name bn, win_name wn = win_name(""));
+void frame_delay(std::chrono::milliseconds ms = 16ms);
+
+template<class... A>void make_window(A&&... a){auto n=detail::ex(name("default"),a...);make_window_impl(n,detail::ex(size(400,300),a...),detail::ex(disp_name(n.val),a...));}
+template<class... A>void window_color_fill(A&&... a){window_color_fill_impl(detail::ex(win_name(""),a...),detail::ex(color("black"),a...),detail::ex(fill(full),a...));}
+template<class... A>void window_text_print(A&&... a){auto p=detail::ex(pos(detail::ex(size(10,20),a...)),a...);window_text_print_impl(detail::ex(win_name(""),a...),detail::ex(text(""),a...),p,detail::ex(dpi(14),a...),detail::ex(color("white"),a...));}
+template<class... A>void window_draw_rect(A&&... a){window_draw_rect_impl(detail::ex(win_name(""),a...),detail::ex(pos(0,0),a...),detail::ex(size(50,50),a...),detail::ex(color("white"),a...),detail::ex(fill(full),a...));}
+template<class... A>void window_draw_circle(A&&... a){window_draw_circle_impl(detail::ex(win_name(""),a...),detail::ex(pos(50,50),a...),detail::ex(radius(25),a...),detail::ex(color("white"),a...),detail::ex(fill(full),a...));}
+template<class... A>void window_draw_line(A&&... a){window_draw_line_impl(detail::ex(win_name(""),a...),detail::ex(pos_from(0,0),a...),detail::ex(pos_to(100,100),a...),detail::ex(color("white"),a...),detail::ex(thickness(2.0f),a...));}
+template<class... A>void clear_window(A&&... a){clear_window_impl(detail::ex(win_name(""),a...),detail::ex(wait(0s),a...),detail::ex(do_after(),a...));}
+template<class... A>void kill_window(A&&... a){kill_window_impl(detail::ex(win_name(""),a...),detail::ex(wait(0s),a...));}
+template<class... A>void win_button(A&&... a){win_button_impl(detail::ex(win_name(""),a...),detail::ex(button_name("btn"),a...),detail::ex(button_text("Button"),a...),detail::ex(button_shape(rect),a...),detail::ex(pos(centre),a...),detail::ex(size(140,60),a...),detail::ex(button_color("blue"),a...),detail::ex(button_text_color("white"),a...),detail::ex(if_clicked(),a...),detail::ex(button_else(),a...));}
+template<class... A>void remove_button(A&&... a){remove_button_impl(detail::ex(win_name(""),a...),detail::ex(button_name("btn"),a...));}
+template<class... A>void make_input_box(A&&... a){make_input_box_impl(detail::ex(win_name(""),a...),detail::ex(name("input"),a...),detail::ex(size(200,50),a...),detail::ex(pos(centre),a...),detail::ex(input_box_text(""),a...),detail::ex(input_box_color("white"),a...),detail::ex(input_box_text_color("black"),a...),detail::ex(input_to(),a...),detail::ex(take_only("all"),a...));}
+}
+using namespace easyx;

@@ -1,0 +1,41 @@
+# Maintainer: mortal_freeman <mortalfreeman6@gmail.com>
+pkgname=easy-game-libs
+pkgver=2.0
+pkgrel=1
+pkgdesc="Beginner-friendly C++ 2D/3D GPU graphics, audio synthesizer and game AI libraries"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Mortal-freeman-sha256/easy-game-libs"
+license=('BSD-3-Clause')
+depends=('gcc-libs' 'libx11' 'libglvnd' 'alsa-utils')
+makedepends=('gcc')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Mortal-freeman-sha256/easy-game-libs/archive/refs/tags/v2.0.tar.gz")
+sha256sums=('05668f768451495901f0d1d25f8e844747034f10c550bc161fbf3aabdef56a55')
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    g++ -std=c++17 -O2 -IeasyX_extension_for_cpp/include -c easyX_extension_for_cpp/src/easyx_core.cpp -o easyx_s.o && ar rcs libeasyx.a easyx_s.o
+    g++ -std=c++17 -O2 -IeasyX_extension_for_cpp/include -fPIC -shared easyX_extension_for_cpp/src/easyx_core.cpp -o libeasyx.so -lX11 -lGL -lpthread
+
+    g++ -std=c++17 -O2 -Ieasysound_extension_for_cpp/include -c easysound_extension_for_cpp/src/easysound_core.cpp -o easysound_s.o && ar rcs libeasysound.a easysound_s.o
+    g++ -std=c++17 -O2 -Ieasysound_extension_for_cpp/include -fPIC -shared easysound_extension_for_cpp/src/easysound_core.cpp -o libeasysound.so -lpthread
+
+    g++ -std=c++17 -O2 -Ieasygame_extension_for_cpp/include -c easygame_extension_for_cpp/src/easygame_core.cpp -o easygame_s.o && ar rcs libeasygame.a easygame_s.o
+    g++ -std=c++17 -O2 -Ieasygame_extension_for_cpp/include -fPIC -shared easygame_extension_for_cpp/src/easygame_core.cpp -o libeasygame.so -lX11 -lGL -lpthread
+
+    g++ -std=c++17 -O2 -Ieasybrain_extension_for_cpp/include -c easybrain_extension_for_cpp/src/easybrain_core.cpp -o easybrain_s.o && ar rcs libeasybrain.a easybrain_s.o
+    g++ -std=c++17 -O2 -Ieasybrain_extension_for_cpp/include -fPIC -shared easybrain_extension_for_cpp/src/easybrain_core.cpp -o libeasybrain.so
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    install -Dm644 easyX_extension_for_cpp/include/easyX_extension_for_cpp "$pkgdir/usr/include/easyX_extension_for_cpp"
+    install -Dm644 easysound_extension_for_cpp/include/easysound_extension_for_cpp "$pkgdir/usr/include/easysound_extension_for_cpp"
+    install -Dm644 easygame_extension_for_cpp/include/easygame_extension_for_cpp "$pkgdir/usr/include/easygame_extension_for_cpp"
+    install -Dm644 easybrain_extension_for_cpp/include/easybrain_extension_for_cpp "$pkgdir/usr/include/easybrain_extension_for_cpp"
+
+    install -Dm644 libeasyx.a libeasysound.a libeasygame.a libeasybrain.a -t "$pkgdir/usr/lib/"
+    install -Dm755 libeasyx.so libeasysound.so libeasygame.so libeasybrain.so -t "$pkgdir/usr/lib/"
+
+    install -Dm644 Too_easy_even_for_cpp_noobs_tutorial.txt "$pkgdir/usr/share/doc/$pkgname/Too_easy_even_for_cpp_noobs_tutorial.txt"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

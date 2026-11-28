@@ -1,0 +1,17 @@
+pkgbase = easy-game-libs
+	pkgdesc = Beginner-friendly C++ 2D/3D GPU graphics, audio synthesizer and game AI libraries
+	pkgver = 2.0
+	pkgrel = 1
+	url = https://github.com/Mortal-freeman-sha256/easy-game-libs
+	arch = x86_64
+	arch = aarch64
+	license = BSD-3-Clause
+	makedepends = gcc
+	depends = gcc-libs
+	depends = libx11
+	depends = libglvnd
+	depends = alsa-utils
+	source = easy-game-libs-2.0.tar.gz::https://github.com/Mortal-freeman-sha256/easy-game-libs/archive/refs/tags/v2.0.tar.gz
+	sha256sums = 05668f768451495901f0d1d25f8e844747034f10c550bc161fbf3aabdef56a55
+
+pkgname = easy-game-libs

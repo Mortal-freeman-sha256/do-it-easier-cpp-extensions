@@ -1,0 +1,54 @@
+#pragma once
+#include <string>
+#include <chrono>
+#include <type_traits>
+using namespace std::chrono_literals;
+
+namespace easysound {
+enum UnitHz { hz };
+enum PlayMode { async, sync };
+enum WaveType { sine, square, saw, noise };
+enum Preset { coin, laser, jump, explosion, win, gameover };
+
+struct file { std::string val; explicit file(std::string v) : val(std::move(v)) {} };
+struct mode { PlayMode val; explicit mode(PlayMode m) : val(m) {} };
+struct freq { double val; explicit freq(double v, UnitHz = hz) : val(v) {} };
+struct wave { WaveType val; explicit wave(WaveType w) : val(w) {} };
+struct sound { Preset val; explicit sound(Preset p) : val(p) {} };
+struct wait_done { bool val; explicit wait_done(bool v) : val(v) {} };
+struct volume { float val; explicit volume(float v) : val(v) {} };
+struct duration {
+    std::chrono::milliseconds ms;
+    template<class R, class P>
+    duration(std::chrono::duration<R, P> d) : ms(std::chrono::duration_cast<std::chrono::milliseconds>(d)) {}
+};
+
+namespace detail {
+    template<class T, class F, class... R>
+    T ex(T d, F&& f, R&&... r) {
+        if constexpr (std::is_same_v<T, std::decay_t<F>>) return f;
+        else if constexpr (sizeof...(R) > 0) return ex<T>(d, std::forward<R>(r)...);
+        else return d;
+    }
+}
+
+void play_file_impl(file, mode);
+void beep_impl(freq, duration, wave, volume, mode);
+void play_preset_impl(sound, volume, mode);
+void stop_all();
+
+template<class... A> void play_file(A&&... a) {
+    play_file_impl(detail::ex(file(""), a...), detail::ex(mode(async), a...));
+}
+template<class... A> void beep(A&&... a) {
+    auto wd = detail::ex(wait_done(false), a...);
+    auto m = detail::ex(mode(wd.val ? sync : async), a...);
+    beep_impl(detail::ex(freq(440, hz), a...), detail::ex(duration(200ms), a...), detail::ex(wave(sine), a...), detail::ex(volume(0.5f), a...), m);
+}
+template<class... A> void play_preset(A&&... a) {
+    auto wd = detail::ex(wait_done(false), a...);
+    auto m = detail::ex(mode(wd.val ? sync : async), a...);
+    play_preset_impl(detail::ex(sound(coin), a...), detail::ex(volume(0.6f), a...), m);
+}
+}
+using namespace easysound;
