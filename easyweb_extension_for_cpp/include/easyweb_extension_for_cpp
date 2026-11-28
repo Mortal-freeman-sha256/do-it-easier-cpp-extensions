@@ -1,0 +1,102 @@
+#pragma once
+#include <string>
+#include <utility>
+#include <type_traits>
+
+namespace web {
+
+enum unit_tag { pix };
+enum engine_tag { gecko, webkit };
+
+struct name { std::string val; explicit name(std::string n) : val(std::move(n)) {} };
+struct browser { std::string val; explicit browser(std::string b) : val(std::move(b)) {} };
+struct tab { std::string val; explicit tab(std::string t) : val(std::move(t)) {} };
+struct size { int w, h; explicit size(int width, int height, unit_tag = pix) : w(width), h(height) {} };
+struct web_engine { engine_tag eng; explicit web_engine(engine_tag e = webkit) : eng(e) {} };
+struct private_mode { bool enabled; explicit private_mode(bool e = true) : enabled(e) {} };
+struct toolbar { bool enabled; explicit toolbar(bool e = true) : enabled(e) {} };
+struct adblock { bool enabled; explicit adblock(bool e = true) : enabled(e) {} };
+struct agent { std::string val; explicit agent(std::string a) : val(std::move(a)) {} };
+struct site_url { std::string val; explicit site_url(std::string u) : val(std::move(u)) {} };
+struct home_page { std::string val; explicit home_page(std::string p) : val(std::move(p)) {} };
+struct home_html { std::string val; explicit home_html(std::string h) : val(std::move(h)) {} };
+struct js { std::string val; explicit js(std::string code) : val(std::move(code)) {} };
+struct out_file { std::string val; explicit out_file(std::string f) : val(std::move(f)) {} };
+
+namespace detail {
+    template<class T> T ex(T d) { return d; }
+    template<class T, class F, class... R> T ex(T d, F&& f, R&&... r) {
+        if constexpr (std::is_same_v<T, std::decay_t<F>>) return f;
+        else if constexpr (sizeof...(R) > 0) return ex<T>(d, std::forward<R>(r)...);
+        else return d;
+    }
+}
+
+void make_browser_impl(const std::string& id, int w, int h, bool priv, bool show_tb, bool block_ads, const std::string& h_file, const std::string& h_code);
+void new_tab_impl(const std::string& id, const std::string& tab_name, const std::string& target, bool is_file, bool is_raw_html);
+void switch_tab_impl(const std::string& id, const std::string& tab_name);
+void close_tab_impl(const std::string& id, const std::string& tab_name);
+void set_user_agent_impl(const std::string& id, const std::string& ua);
+void open_url_impl(const std::string& id, const std::string& target_url);
+void open_file_impl(const std::string& id, const std::string& file_path);
+void go_back_impl(const std::string& id);
+void go_forward_impl(const std::string& id);
+void reload_impl(const std::string& id);
+void run_js_impl(const std::string& id, const std::string& tab_name, const std::string& code);
+void take_screenshot_impl(const std::string& id, const std::string& file_path);
+void kill_browser_impl(const std::string& id);
+void run_browser_loop();
+
+template<class... A> void make_browser(A&&... a) {
+    auto n = detail::ex(name("my browser"), a...);
+    auto s = detail::ex(size(1280, 800, pix), a...);
+    auto p = detail::ex(private_mode(false), a...);
+    auto tb = detail::ex(toolbar(true), a...);
+    auto ad = detail::ex(adblock(true), a...);
+    auto hp = detail::ex(home_page(""), a...);
+    auto hh = detail::ex(home_html(""), a...);
+    make_browser_impl(n.val, s.w, s.h, p.enabled, tb.enabled, ad.enabled, hp.val, hh.val);
+}
+
+template<class... A> void new_tab(A&&... a) {
+    auto b = detail::ex(browser("my browser"), a...);
+    auto t = detail::ex(tab("New Tab"), a...);
+    auto u = detail::ex(site_url(""), a...);
+    auto hp = detail::ex(home_page(""), a...);
+    auto hh = detail::ex(home_html(""), a...);
+    if (!hh.val.empty()) new_tab_impl(b.val, t.val, hh.val, false, true);
+    else if (!hp.val.empty()) new_tab_impl(b.val, t.val, hp.val, true, false);
+    else new_tab_impl(b.val, t.val, u.val.empty() ? "about:blank" : u.val, false, false);
+}
+
+template<class... A> void switch_tab(A&&... a) { switch_tab_impl(detail::ex(browser("my browser"), a...).val, detail::ex(tab("Home"), a...).val); }
+template<class... A> void close_tab(A&&... a) { close_tab_impl(detail::ex(browser("my browser"), a...).val, detail::ex(tab("Home"), a...).val); }
+template<class... A> void set_user_agent(A&&... a) { set_user_agent_impl(detail::ex(browser("my browser"), a...).val, detail::ex(agent(""), a...).val); }
+template<class... A> void open_url(A&&... a) { open_url_impl(detail::ex(browser("my browser"), a...).val, detail::ex(site_url("about:blank"), a...).val); }
+template<class... A> void open_file(A&&... a) { open_file_impl(detail::ex(browser("my browser"), a...).val, detail::ex(home_page(""), a...).val); }
+template<class... A> void go_back(A&&... a) { go_back_impl(detail::ex(browser("my browser"), a...).val); }
+template<class... A> void go_forward(A&&... a) { go_forward_impl(detail::ex(browser("my browser"), a...).val); }
+template<class... A> void reload(A&&... a) { reload_impl(detail::ex(browser("my browser"), a...).val); }
+template<class... A> void run_js(A&&... a) { run_js_impl(detail::ex(browser("my browser"), a...).val, detail::ex(tab(""), a...).val, detail::ex(js(""), a...).val); }
+template<class... A> void take_screenshot(A&&... a) { take_screenshot_impl(detail::ex(browser("my browser"), a...).val, detail::ex(out_file("shot.png"), a...).val); }
+template<class... A> void kill_browser(A&&... a) { kill_browser_impl(detail::ex(browser("my browser"), a...).val); }
+inline void run() { run_browser_loop(); }
+
+}
+using web::pix;
+using web::gecko;
+using web::webkit;
+using web::name;
+using web::browser;
+using web::tab;
+using web::size;
+using web::web_engine;
+using web::private_mode;
+using web::toolbar;
+using web::adblock;
+using web::agent;
+using web::site_url;
+using web::home_page;
+using web::home_html;
+using web::js;
+using web::out_file;
